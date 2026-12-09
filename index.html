@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <title>Kleur het logo in met giflabels</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #080808;
+      --paper: #f4f3ee;
+      --muted: rgba(244, 243, 238, .56);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--ink);
+    }
+
+    body {
+      color: var(--paper);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .wall {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      cursor: crosshair;
+      isolation: isolate;
+      touch-action: none; /* no pinch-zoom / accidental scroll while tapping */
+    }
+
+    .logo-group {
+      position: absolute;
+      z-index: 1;
+      top: 54%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .cross {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+    }
+
+    .sticker-layer {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .sticker-layer.is-hidden { visibility: hidden; }
+
+    .sticker {
+      position: absolute;
+      display: block;
+      width: var(--size);
+      height: auto;
+      padding: 0;
+      background: transparent;
+      box-shadow: 0 5px 17px rgba(0, 0, 0, .45);
+      transform: translate(-50%, -50%) rotate(var(--angle));
+      transform-origin: center;
+      animation: slap .24s cubic-bezier(.2, .8, .25, 1.25) both;
+    }
+
+    .sticker img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .corner {
+      position: absolute;
+      z-index: 4;
+      font-size: 10px;
+      line-height: 1;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .daily-counter {
+      top: max(24px, env(safe-area-inset-top));
+      left: max(24px, env(safe-area-inset-left));
+      color: var(--paper);
+      font-size: 11px;
+      letter-spacing: .08em;
+      white-space: nowrap;
+    }
+
+    .top-center {
+      position: absolute;
+      z-index: 5;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .prompt {
+      padding: 14px 28px 13px;
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    .languages {
+      position: absolute;
+      z-index: 5;
+      top: max(18px, env(safe-area-inset-top));
+      right: max(20px, env(safe-area-inset-right));
+      display: flex;
+      gap: 4px;
+      padding: 5px;
+      border: 1.5px solid rgba(244, 243, 238, .7);
+      border-radius: 999px;
+      background: rgba(8, 8, 8, .7);
+      backdrop-filter: blur(8px);
+    }
+
+    .languages button {
+      min-width: 46px;
+      padding: 11px 12px 10px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--paper);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      cursor: pointer;
+    }
+
+    .languages button[aria-pressed="true"] {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .logo-switch {
+      display: flex;
+      gap: 4px;
+      padding: 5px;
+      border: 1.5px solid rgba(244, 243, 238, .7);
+      border-radius: 999px;
+      background: rgba(8, 8, 8, .7);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .logo-switch button {
+      padding: 11px 20px 10px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--paper);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .logo-switch button[aria-pressed="true"] {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .timer {
+      position: absolute;
+      z-index: 4;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: max(24px, env(safe-area-inset-left));
+      width: 96px;
+      pointer-events: none;
+    }
+
+    .timer-time {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .12em;
+      font-variant-numeric: tabular-nums;
+      color: var(--paper);
+    }
+
+    .timer-bar {
+      display: block;
+      height: 1px;
+      margin-top: 9px;
+      background: rgba(244, 243, 238, .25);
+    }
+
+    .timer-bar i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--paper);
+      transform-origin: left center;
+    }
+
+    .hint {
+      position: absolute;
+      z-index: 3;
+      top: 54%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity .35s ease, visibility .35s;
+    }
+
+    .hint.is-hidden { opacity: 0; visibility: hidden; }
+
+    .hint-motion {
+      position: absolute;
+      top: 0;
+      left: 0;
+      animation: tap 2.2s ease-in-out infinite;
+    }
+
+    .hint-ring {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 96px;
+      height: 96px;
+      border: 2px solid var(--paper);
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px var(--ink);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(.2);
+      animation: ring 2.2s ease-out infinite;
+    }
+
+    .hint-hand {
+      position: absolute;
+      top: -7px;
+      left: -30px;
+      width: 84px;
+      height: 84px;
+      overflow: visible;
+    }
+
+    .done-button {
+      position: absolute;
+      z-index: 5;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: 50%;
+      display: none;
+      padding: 16px 34px 15px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transform: translateX(-50%);
+      animation: pulse-x 2.4s ease-in-out infinite;
+    }
+
+    .done-button.is-visible { display: block; }
+
+    .overlay {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: #080808;
+      text-align: center;
+    }
+
+    .overlay.is-open { display: flex; animation: fade .5s ease both; }
+
+    .overlay-track { position: relative; width: 100%; height: 100%; }
+    .result-view, .info-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform .45s cubic-bezier(.2,.75,.25,1), opacity .35s ease;
+    }
+    .info-view { justify-content: flex-start; overflow: hidden; padding: 0; opacity: 0; transform: translateX(35px); pointer-events: none; }
+    .overlay.show-info .result-view { opacity: 0; transform: translateX(-35px); pointer-events: none; }
+    .overlay.show-info .info-view { opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .overlay-action {
+      position: absolute;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      border: 1px solid rgba(244,243,238,.38);
+      border-radius: 50%;
+      background: rgba(244,243,238,.08);
+      color: var(--paper);
+      font: inherit;
+      font-size: 28px;
+      cursor: pointer;
+      transition: background .2s ease, transform .2s ease;
+    }
+    @media (hover: hover) { .overlay-action:hover { background: rgba(244,243,238,.2); transform: scale(1.05); } }
+    .overlay-close { top: max(22px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); font-size: 25px; }
+    .overlay-next, .overlay-back { bottom: max(24px, env(safe-area-inset-bottom)); }
+    .overlay-next { right: max(24px, env(safe-area-inset-right)); }
+    .overlay-back { left: max(24px, env(safe-area-inset-left)); }
+
+    /* Scrolling wrapper so the back button can stay pinned */
+    .info-scroll {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      padding: 64px 22px 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Article typography */
+    .info-article {
+      width: min(100%, 44em);
+      text-align: left;
+      font-size: clamp(14px, 2.2vmin, 17px);
+      line-height: 1.65;
+      letter-spacing: .01em;
+    }
+    .info-article h1 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 5.4vmin, 46px);
+      line-height: 1.05;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+    .info-article .kicker {
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: .82em;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+    .info-article h2 {
+      margin: 44px 0 16px;
+      font-size: clamp(15px, 2.6vmin, 21px);
+      line-height: 1.2;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .info-article h3 {
+      margin: 40px 0 14px;
+      font-size: clamp(13px, 2.2vmin, 16px);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .info-article p {
+      margin: 0 0 16px;
+      color: rgba(244, 243, 238, .8);
+      text-wrap: pretty;
+    }
+    .info-article strong { color: var(--paper); font-weight: 700; }
+    .info-article em { font-style: italic; }
+    .info-article hr {
+      border: 0;
+      height: 1px;
+      margin: 34px 0;
+      background: rgba(244, 243, 238, .16);
+    }
+
+    .result-number {
+      font-size: clamp(110px, 30vmin, 300px);
+      font-weight: 700;
+      line-height: .9;
+      letter-spacing: -.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-word {
+      margin-top: 18px;
+      font-size: clamp(18px, 4vmin, 34px);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    .result-line {
+      margin-top: 36px;
+      width: 100%;
+      max-width: 60em;
+      font-size: clamp(15px, 2.8vmin, 26px);
+      line-height: 1.35;
+      text-wrap: balance;
+      color: var(--muted);
+    }
+
+    .clear-button {
+      position: absolute;
+      z-index: 5;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      padding: 9px 12px;
+      border: 1px solid rgba(244, 243, 238, .3);
+      border-radius: 999px;
+      background: rgba(8, 8, 8, .6);
+      color: var(--muted);
+      font: inherit;
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    @media (hover: hover) { .clear-button:hover { color: var(--paper); border-color: rgba(244, 243, 238, .7); } }
+
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    @keyframes pulse-x {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.05); }
+    }
+
+    @keyframes tap {
+      0%, 100% { transform: translateY(0); }
+      18% { transform: translateY(12px); }
+      34% { transform: translateY(0); }
+    }
+
+    @keyframes ring {
+      0%, 17% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slap {
+      0% { transform: translate(-50%, -50%) rotate(var(--angle)) scale(.52); }
+      76% { transform: translate(-50%, -50%) rotate(var(--angle)) scale(1.08); }
+      100% { transform: translate(-50%, -50%) rotate(var(--angle)) scale(1); }
+    }
+
+    @media (max-width: 600px) {
+      .sticker { padding: 0; }
+      .top-center { top: calc(max(18px, env(safe-area-inset-top)) + 64px); }
+      .prompt { max-width: calc(100vw - 32px); white-space: normal; text-align: center; font-size: 13px; letter-spacing: .1em; padding: 12px 16px 11px; }
+      .logo-switch button { min-height: 44px; padding: 0 14px; font-size: 11px; }
+      .languages button { min-width: 44px; min-height: 44px; padding: 0 8px; font-size: 11px; }
+      .daily-counter { left: max(16px, env(safe-area-inset-left)); max-width: calc(100vw - 190px); font-size: 10px; line-height: 1.35; white-space: normal; }
+      .done-button { min-height: 48px; padding: 0 24px; font-size: 14px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 60px); }
+      .info-article { font-size: 16px; }
+      .info-scroll { padding: 56px 16px 100px; }
+      .overlay-action { width: 48px; height: 48px; }
+      .timer { left: max(16px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); }
+      .languages { right: max(14px, env(safe-area-inset-right)); }
+      .clear-button { right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 16px; font-size: 11px; }
+    }
+
+    /* phone held sideways */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .logo-group, .hint { top: 60%; }
+      .top-center { top: max(12px, env(safe-area-inset-top)); gap: 8px; }
+      .prompt { padding: 9px 18px 8px; font-size: 13px; }
+      .logo-switch button { min-height: 40px; padding: 0 16px; }
+      .languages button { min-height: 40px; }
+      .info-article { font-size: 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sticker { animation-duration: .01ms; }
+      .prompt, .done-button, .hint-ring, .hint-motion { animation: none; }
+      .hint-ring { display: none; }
+      .overlay.is-open { animation: none; }
+      .result-view, .info-view { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wall" id="wall" aria-label="Interactive wall">
+    <div class="corner daily-counter" id="dailyCounter" aria-live="polite"></div>
+    <div class="logo-group" id="logoGroup">
+      <img class="cross" id="logoImage" src="assets/cross.png" alt="Het Witte Kruis">
+      <div class="sticker-layer" id="layer-whiteCross" data-logo="whiteCross" aria-hidden="true"></div>
+      <div class="sticker-layer is-hidden" id="layer-drmann" data-logo="drmann" aria-hidden="true"></div>
+    </div>
+    <div class="hint" id="hint" aria-hidden="true">
+      <div class="hint-motion">
+        <span class="hint-ring"></span>
+        <svg class="hint-hand" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 4A2 2 0 0 1 10.5 4V9.5A1.5 1.5 0 0 1 13.5 9.5A1.5 1.5 0 0 1 16.5 10A1.5 1.5 0 0 1 19.5 10.5V15C19.5 19.2 17 21.8 12.8 21.8H10.8C8.6 21.8 7 20.9 5.8 19.7L3 17A1.6 1.6 0 0 1 5.3 14.7L6.5 15.9Z" fill="#080808" stroke="#f4f3ee" stroke-width="1.3"/>
+        </svg>
+      </div>
+    </div>
+    <div class="top-center">
+      <div class="prompt" id="prompt">Kleur het logo in met giflabels</div>
+      <nav class="logo-switch" aria-label="Choose logo">
+        <button type="button" data-logo="whiteCross" aria-pressed="true">Het Witte Kruis</button>
+        <button type="button" data-logo="drmann" aria-pressed="false">DrMANN</button>
+      </nav>
+    </div>
+    <nav class="languages" aria-label="Language">
+      <button type="button" data-lang="nl" aria-pressed="true">NL</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+    </nav>
+    <div class="timer" aria-hidden="true"><span class="timer-time" id="timerTime">10:00</span><span class="timer-bar"><i id="timerFill"></i></span></div>
+    <button class="done-button" id="doneButton" type="button">Klaar?</button>
+    <div class="overlay" id="overlay" aria-live="polite">
+      <button class="overlay-action overlay-close" id="overlayClose" type="button" aria-label="Close">×</button>
+      <div class="overlay-track">
+        <section class="result-view" id="resultView">
+          <div class="result-number" id="resultNumber">0</div>
+          <div class="result-word" id="resultWord"></div>
+          <div class="result-line" id="resultLine"></div>
+          <button class="overlay-action overlay-next" id="overlayNext" type="button" aria-label="More information">→</button>
+        </section>
+        <section class="info-view" id="infoView" aria-label="Information">
+          <div class="info-scroll" id="infoScroll">
+            <article class="info-article" id="infoArticle"></article>
+          </div>
+          <button class="overlay-action overlay-back" id="overlayBack" type="button" aria-label="Back">←</button>
+        </section>
+      </div>
+    </div>
+    <button class="clear-button" id="clearButton" type="button">Wissen</button>
+  </main>
+
+  <script>
+    const photos = [
+      "IMG_3082", "IMG_3083", "IMG_3085", "IMG_3086", "IMG_3087",
+      "IMG_3088", "IMG_3089", "IMG_3090", "IMG_3091", "IMG_3094",
+      "IMG_3096", "IMG_3097", "IMG_3098", "IMG_3099", "IMG_3100"
+    ].map(name => `assets/stickers/${name}.jpg?v=2`);
+
+    const copy = {
+      nl: { close: "Sluiten", info: "Informatie", prompt: "Kleur het logo in met giflabels", clear: "Wissen", today: "Vandaag", skulls: "giflabels", done: "Klaar?", word: "giflabels", line: { whiteCross: "Op het doosje van Het Witte Kruis stond er geen enkele.", drmann: "Op het doosje van DrMANN stond er geen enkele." } },
+      en: { close: "Close", info: "Information", prompt: "Color in the logo with poison labels", clear: "Clear", today: "Today", skulls: "poison labels", done: "Done?", word: "poison labels", line: { whiteCross: "The White Cross box had none.", drmann: "The DrMANN box had none." } },
+      fr: { close: "Fermer", info: "Informations", prompt: "Colorie le logo avec des étiquettes de poison", clear: "Effacer", today: "Aujourd’hui", skulls: "étiquettes de poison", done: "Terminé ?", word: "étiquettes de poison", line: { whiteCross: "La boîte de La Croix Blanche n’en avait aucune.", drmann: "La boîte de DrMANN n’en avait aucune." } }
+    };
+
+    /* ---------- Article text per language ---------- */
+    const articles = {
+      nl: `
+        <h1>De vergeten poeders van België</h1>
+        <p class="kicker">Van huisremedie tot gezondheidsprobleem</p>
+
+        <p>Wie vandaag aan een pijnstiller denkt, denkt waarschijnlijk aan een doosje paracetamol of ibuprofen. Maar in België was er ooit een heel ander soort pijnstiller bijna overal aanwezig: <strong>zenuwpoeders</strong>.</p>
+
+        <p>Vooral de namen <strong>Het Witte Kruis</strong> en <strong>Dr. Mann</strong> waren jarenlang bekend bij Belgische gezinnen. De kleine zakjes poeder werden gebruikt tegen hoofdpijn, tandpijn, koorts, reumatische pijn en menstruatiepijn. Reclame beloofde bovendien verlichting bij vermoeidheid, zenuwpijn en zelfs gevoelens van neerslachtigheid.</p>
+
+        <p>Deze producten waren geen randverschijnsel. Ze maakten deel uit van het dagelijkse leven en werden verkocht als een vertrouwde oplossing voor allerlei kwaaltjes.</p>
+
+        <p>Maar achter die vertrouwde naam zat uiteindelijk een veel minder onschuldig verhaal.</p>
+
+        <hr>
+
+        <h2>Wat waren zenuwpoeders?</h2>
+
+        <p>De naam klinkt vandaag misschien alsof het om een soort snuifmiddel ging. In werkelijkheid werden de Belgische zenuwpoeders vooral <strong>ingenomen als geneesmiddel</strong>. Het waren fijngemalen mengsels van pijnstillende en andere werkzame stoffen, verpakt in kleine individuele papieren zakjes.</p>
+
+        <p>Het idee was eenvoudig: bij pijn of koorts nam men een poeder in en verwachtte men snel verlichting.</p>
+
+        <p>Al in de <strong>19de eeuw</strong> verschenen in België advertenties voor dergelijke producten. Een vroeg voorbeeld dateert uit <strong>1871</strong>, toen in <em>La Meuse</em> reclame werd gemaakt voor middelen tegen neuralgie.</p>
+
+        <p>De echte massale populariteit kwam echter later, vooral in de eerste helft van de 20ste eeuw.</p>
+
+        <hr>
+
+        <h2>Het Witte Kruis</h2>
+
+        <p>Een van de bekendste Belgische merken was <strong>Het Witte Kruis</strong>, verbonden met apotheker <strong>F. Tuypens</strong> uit Sint-Niklaas.</p>
+
+        <p>De apotheek van Tuypens bestond al sinds <strong>1894</strong>. Rond 1900 begon men met een eigen pijnstillend product. In 1902 verscheen een van de vroegst teruggevonden advertenties voor de <strong>Poeders Wit Kruis</strong>.</p>
+
+        <p>Het merk groeide vervolgens uit tot een bijzonder herkenbare naam.</p>
+
+        <p>Op oude verpakkingen en advertenties werden de poeders aangeprezen voor een indrukwekkende lijst klachten: hoofdpijn, tandpijn, menstruatiepijn, koorts, reumatische pijn en andere pijnlijke of “zenuwachtige” toestanden.</p>
+
+        <p>De reclame was duidelijk gericht op het dagelijkse leven. Het product moest niet aanvoelen als iets ingewikkelds uit een laboratorium, maar als een middel dat je gewoon in huis had wanneer iemand pijn kreeg.</p>
+
+        <hr>
+
+        <h2>Reclame maakte het product beroemd</h2>
+
+        <p>Het succes van Het Witte Kruis kwam niet alleen door de apotheek.</p>
+
+        <p>De producent investeerde zwaar in <strong>reclame en publieke zichtbaarheid</strong>. Er verschenen advertenties in kranten en tijdschriften, maar ook allerlei andere vormen van promotie.</p>
+
+        <p>Het merk was onder meer zichtbaar op de <strong>Expo 58 in Brussel</strong> en er waren zelfs promotionele activiteiten in Belgisch-Congo.</p>
+
+        <p>Het Witte Kruis werd daardoor meer dan een geneesmiddel. Het werd een merk dat mensen herkenden.</p>
+
+        <p>Ook de verpakking speelde daarin een belangrijke rol. Kleine doosjes met afzonderlijke poeders konden gemakkelijk thuis worden bewaard. Het product hoorde bij de huisapotheek van veel gezinnen.</p>
+
+        <hr>
+
+        <h2>Dr. Mann: de grote concurrent</h2>
+
+        <p>Na de Tweede Wereldoorlog kreeg Het Witte Kruis een belangrijke concurrent: <strong>Poeders Dr. Mann</strong>.</p>
+
+        <p>De Antwerpse apotheker <strong>Maurice Gemoets</strong> bracht het product vanaf <strong>1946</strong> op de markt. Oude advertenties en brochures tonen hoe breed Dr. Mann werd gepositioneerd.</p>
+
+        <p>De boodschap was eenvoudig en krachtig:</p>
+
+        <p><strong>“Poeders Mann stillen de pijn.”</strong></p>
+
+        <p>Net als Het Witte Kruis werden de poeders voor allerlei klachten aangeprezen: hoofdpijn, tandpijn, reuma, lumbago, ischias, menstruatiepijn, verkoudheid en griep.</p>
+
+        <p>Maar de reclame ging soms nog verder. Dr. Mann werd ook voorgesteld als middel tegen vermoeidheid, overspanning en een gevoel van ontmoediging.</p>
+
+        <p>Dat zegt veel over de manier waarop men in die periode naar geneesmiddelen keek. Een product hoefde niet alleen een specifieke ziekte te behandelen. Het kon worden voorgesteld als een snelle oplossing voor allerlei momenten waarop iemand zich slecht voelde.</p>
+
+        <hr>
+
+        <h2>Waarom waren ze zo populair?</h2>
+
+        <p>De aantrekkingskracht van de poeders was eigenlijk heel modern.</p>
+
+        <p><strong>Ze waren snel, goedkoop, gemakkelijk mee te nemen en beloofden onmiddellijk resultaat.</strong></p>
+
+        <p>Bovendien bestond er in de eerste helft van de 20ste eeuw nog een heel andere geneesmiddelencultuur dan vandaag. Mensen waren gewend om voor allerlei klachten zelf een middel te nemen.</p>
+
+        <p>Een klein poederzakje kon daardoor een vaste plaats krijgen in een handtas, keuken, nachtkastje of huisapotheek.</p>
+
+        <p>Ook vrouwen vormden een belangrijk publiek. De reclame verwees expliciet naar menstruatiepijn en andere klachten waarmee vrouwen in het dagelijkse leven te maken kregen.</p>
+
+        <hr>
+
+        <h2>Het probleem achter de poeders</h2>
+
+        <p>Het verhaal veranderde toen duidelijker werd dat sommige langdurig gebruikte pijnstillers ernstige gevolgen konden hebben.</p>
+
+        <p>Een belangrijk probleem was <strong>fenacetine</strong>, een pijnstillende stof die in historische pijnstillers voorkwam. Langdurig en overmatig gebruik kon leiden tot ernstige nierschade.</p>
+
+        <p>Artsen begonnen verbanden te zien tussen langdurig gebruik van bepaalde pijnstillers en wat later bekend werd als <strong>analgetische nefropathie</strong>: chronische nierschade veroorzaakt door langdurige blootstelling aan bepaalde pijnstillende middelen.</p>
+
+        <p>Ook België kreeg met dit probleem te maken.</p>
+
+        <p>Een Belgische studie uit <strong>1982</strong>, uitgevoerd in samenwerking met vrijwel het hele Belgische netwerk van dialyse-eenheden, bracht de omvang van analgetische nefropathie onder de aandacht. De problematiek werd daardoor steeds moeilijker te negeren.</p>
+
+        <p>Het ging dus niet simpelweg om één “gevaarlijk poedertje”. Het probleem zat in een combinatie van <strong>samenstelling, langdurig gebruik en de toenmalige geneesmiddelencultuur</strong>.</p>
+
+        <hr>
+
+        <h2>Van populair geneesmiddel naar problematisch erfgoed</h2>
+
+        <p>Vanaf de jaren 1970 en 1980 veranderde de houding tegenover deze producten sterk.</p>
+
+        <p>De samenstellingen van pijnstillers werden aangepast, het toezicht werd strenger en het langdurig gebruik van bepaalde pijnstillende combinaties kwam steeds meer onder vuur te liggen.</p>
+
+        <p>Wat vroeger in bijna elke huisapotheek kon liggen, begon daardoor te verdwijnen.</p>
+
+        <p>Toch bleven de namen lang hangen.</p>
+
+        <p>Voor oudere generaties roepen <strong>Het Witte Kruis</strong> en <strong>Dr. Mann</strong> herinneringen op aan een tijd waarin een klein wit poederzakje een vanzelfsprekend onderdeel van het dagelijks leven was.</p>
+
+        <p>Vandaag bekijken we die producten anders.</p>
+
+        <p>Niet alleen als oude geneesmiddelen, maar als een voorbeeld van hoe <strong>reclame, vertrouwen, zelfmedicatie en gezondheidsrisico's</strong> met elkaar kunnen verbonden zijn.</p>
+
+        <hr>
+
+        <h2>Een vergeten geschiedenis</h2>
+
+        <p>De geschiedenis van de Belgische zenuwpoeders is daarom meer dan een verhaal over oude medicijnen.</p>
+
+        <p>Het is ook een verhaal over de manier waarop mensen vroeger met pijn omgingen. Over de kracht van reclame. Over de rol van apothekers en farmaceutische producenten. En uiteindelijk over de vraag hoe een product dat jarenlang als veilig en vertrouwd werd beschouwd, later een problematisch verleden kan krijgen.</p>
+
+        <p><strong>Het Witte Kruis en Dr. Mann waren ooit vertrouwde namen in Belgische huishoudens. Vandaag zijn ze vooral een herinnering aan een periode waarin pijnbestrijding heel anders werkte — en waarin de risico's van langdurig geneesmiddelengebruik nog lang niet zo duidelijk waren als nu.</strong></p>
+
+        <h3>Bronnen</h3>
+
+        <p>Dit verhaal is gebaseerd op historisch materiaal en collecties van onder meer het <strong>Industriemuseum Gent</strong>, <strong>Huis van Alijn</strong> en historische documentatie rond Dr. Mann.</p>
+
+        <p>Bijzonder waardevol zijn de bewaarde verpakkingen, reclameadvertenties en andere objecten uit de collecties. Ze laten niet alleen zien hoe de producten eruitzagen, maar ook <strong>hoe ze aan het Belgische publiek werden verkocht en voorgesteld</strong>.</p>
+      `,
+
+      en: `
+        <h1>The forgotten powders of Belgium</h1>
+        <p class="kicker">From home remedy to health problem</p>
+
+        <p>Whoever thinks of a painkiller today probably thinks of a box of paracetamol or ibuprofen. But in Belgium there was once a very different kind of painkiller that was almost everywhere: <strong>nerve powders</strong>.</p>
+
+        <p>Especially the names <strong>Het Witte Kruis</strong> (The White Cross) and <strong>Dr. Mann</strong> were known to Belgian families for years. The small sachets of powder were used for headaches, toothache, fever, rheumatic pain and menstrual pain. Advertisements also promised relief from fatigue, nerve pain and even feelings of dejection.</p>
+
+        <p>These products were not a marginal phenomenon. They were part of daily life and were sold as a trusted solution for all kinds of ailments.</p>
+
+        <p>But behind that trusted name lay, in the end, a much less innocent story.</p>
+
+        <hr>
+
+        <h2>What were nerve powders?</h2>
+
+        <p>The name today might sound as if it were a kind of snuff. In reality, the Belgian nerve powders were mainly <strong>taken as a medicine</strong>. They were finely ground mixtures of analgesic and other active substances, packaged in small individual paper sachets.</p>
+
+        <p>The idea was simple: for pain or fever, one took a powder and expected quick relief.</p>
+
+        <p>As early as the <strong>19th century</strong>, advertisements for such products appeared in Belgium. An early example dates from <strong>1871</strong>, when <em>La Meuse</em> advertised remedies against neuralgia.</p>
+
+        <p>The real mass popularity, however, came later, especially in the first half of the 20th century.</p>
+
+        <hr>
+
+        <h2>Het Witte Kruis</h2>
+
+        <p>One of the best-known Belgian brands was <strong>Het Witte Kruis</strong>, associated with pharmacist <strong>F. Tuypens</strong> from Sint-Niklaas.</p>
+
+        <p>Tuypens' pharmacy had existed since <strong>1894</strong>. Around 1900, work began on their own analgesic product. In 1902, one of the earliest surviving advertisements for the <strong>Poeders Wit Kruis</strong> appeared.</p>
+
+        <p>The brand then grew into a particularly recognisable name.</p>
+
+        <p>On old packaging and advertisements, the powders were recommended for an impressive list of complaints: headaches, toothache, menstrual pain, fever, rheumatic pain and other painful or “nervous” conditions.</p>
+
+        <p>The advertising was clearly aimed at daily life. The product was not supposed to feel like something complicated from a laboratory, but like a remedy you simply had at home when someone was in pain.</p>
+
+        <hr>
+
+        <h2>Advertising made the product famous</h2>
+
+        <p>The success of Het Witte Kruis was not only due to the pharmacy.</p>
+
+        <p>The producer invested heavily in <strong>advertising and public visibility</strong>. Advertisements appeared in newspapers and magazines, but also in all kinds of other forms of promotion.</p>
+
+        <p>The brand was visible, among other places, at the <strong>Expo 58 in Brussels</strong>, and there were even promotional activities in Belgian Congo.</p>
+
+        <p>Het Witte Kruis thus became more than a medicine. It became a brand that people recognised.</p>
+
+        <p>Packaging also played an important role in this. Small boxes with individual powders could easily be kept at home. The product belonged in the home medicine cabinet of many families.</p>
+
+        <hr>
+
+        <h2>Dr. Mann: the big competitor</h2>
+
+        <p>After the Second World War, Het Witte Kruis gained an important competitor: <strong>Poeders Dr. Mann</strong>.</p>
+
+        <p>The Antwerp pharmacist <strong>Maurice Gemoets</strong> brought the product to market from <strong>1946</strong>. Old advertisements and brochures show how broadly Dr. Mann was positioned.</p>
+
+        <p>The message was simple and powerful:</p>
+
+        <p><strong>“Poeders Mann stillen de pijn.”</strong> (Mann powders soothe the pain.)</p>
+
+        <p>Like Het Witte Kruis, the powders were recommended for all kinds of complaints: headaches, toothache, rheumatism, lumbago, sciatica, menstrual pain, colds and flu.</p>
+
+        <p>But the advertising sometimes went further. Dr. Mann was also presented as a remedy for fatigue, overstrain and a feeling of discouragement.</p>
+
+        <p>That says a lot about how people viewed medicines in that period. A product did not have to treat only a specific illness. It could be presented as a quick solution for all kinds of moments when someone felt unwell.</p>
+
+        <hr>
+
+        <h2>Why were they so popular?</h2>
+
+        <p>The appeal of the powders was actually very modern.</p>
+
+        <p><strong>They were fast, cheap, easy to carry and promised immediate results.</strong></p>
+
+        <p>Moreover, in the first half of the 20th century there was still a completely different medicine culture than today. People were used to taking a remedy themselves for all kinds of complaints.</p>
+
+        <p>A small powder sachet could therefore acquire a fixed place in a handbag, kitchen, bedside table or home medicine cabinet.</p>
+
+        <p>Women were also an important audience. The advertising referred explicitly to menstrual pain and other complaints that women faced in daily life.</p>
+
+        <hr>
+
+        <h2>The problem behind the powders</h2>
+
+        <p>The story changed when it became clearer that some long-term used painkillers could have serious consequences.</p>
+
+        <p>An important problem was <strong>phenacetin</strong>, an analgesic substance that occurred in historical painkillers. Long-term and excessive use could lead to serious kidney damage.</p>
+
+        <p>Doctors began to see links between long-term use of certain painkillers and what later became known as <strong>analgesic nephropathy</strong>: chronic kidney damage caused by prolonged exposure to certain analgesic agents.</p>
+
+        <p>Belgium too had to deal with this problem.</p>
+
+        <p>A Belgian study from <strong>1982</strong>, carried out in cooperation with virtually the entire Belgian network of dialysis units, brought the scale of analgesic nephropathy to attention. The problem thus became increasingly difficult to ignore.</p>
+
+        <p>So it was not simply a matter of one “dangerous little powder”. The problem lay in a combination of <strong>composition, long-term use and the medicine culture of the time</strong>.</p>
+
+        <hr>
+
+        <h2>From popular medicine to problematic heritage</h2>
+
+        <p>From the 1970s and 1980s, attitudes towards these products changed greatly.</p>
+
+        <p>The compositions of painkillers were adjusted, supervision became stricter, and long-term use of certain analgesic combinations came increasingly under fire.</p>
+
+        <p>What could once be found in almost every home medicine cabinet therefore began to disappear.</p>
+
+        <p>Yet the names lingered for a long time.</p>
+
+        <p>For older generations, <strong>Het Witte Kruis</strong> and <strong>Dr. Mann</strong> evoke memories of a time when a small white powder sachet was a self-evident part of daily life.</p>
+
+        <p>Today we view those products differently.</p>
+
+        <p>Not only as old medicines, but as an example of how <strong>advertising, trust, self-medication and health risks</strong> can be connected to one another.</p>
+
+        <hr>
+
+        <h2>A forgotten history</h2>
+
+        <p>The history of the Belgian nerve powders is therefore more than a story about old medicines.</p>
+
+        <p>It is also a story about the way people used to deal with pain. About the power of advertising. About the role of pharmacists and pharmaceutical producers. And ultimately about the question of how a product that was long regarded as safe and trusted can later acquire a problematic past.</p>
+
+        <p><strong>Het Witte Kruis and Dr. Mann were once trusted names in Belgian households. Today they are mainly a reminder of a period in which pain relief worked very differently — and in which the risks of long-term medicine use were far from as clear as they are now.</strong></p>
+
+        <h3>Sources</h3>
+
+        <p>This story is based on historical material and collections from, among others, the <strong>Industriemuseum Gent</strong>, <strong>Huis van Alijn</strong> and historical documentation around Dr. Mann.</p>
+
+        <p>Particularly valuable are the preserved packaging, advertisements and other objects from the collections. They show not only what the products looked like, but also <strong>how they were sold and presented to the Belgian public</strong>.</p>
+      `,
+
+      fr: `
+        <h1>Les poudres oubliées de Belgique</h1>
+        <p class="kicker">Du remède domestique au problème de santé</p>
+
+        <p>Quand on pense aujourd'hui à un antidouleur, on pense probablement à une boîte de paracétamol ou d'ibuprofène. Mais en Belgique, il existait autrefois un tout autre type d'antidouleur presque partout présent : les <strong>poudres nerveuses</strong>.</p>
+
+        <p>Surtout les noms <strong>Het Witte Kruis</strong> (La Croix Blanche) et <strong>Dr. Mann</strong> étaient connus des familles belges pendant des années. Les petits sachets de poudre étaient utilisés contre les maux de tête, les maux de dents, la fièvre, les douleurs rhumatismales et les douleurs menstruelles. La publicité promettait en outre un soulagement de la fatigue, des douleurs nerveuses et même des sentiments d'abattement.</p>
+
+        <p>Ces produits n'étaient pas un phénomène marginal. Ils faisaient partie de la vie quotidienne et étaient vendus comme une solution de confiance pour toutes sortes de petits maux.</p>
+
+        <p>Mais derrière ce nom familier se cachait finalement une histoire bien moins innocente.</p>
+
+        <hr>
+
+        <h2>Qu'étaient les poudres nerveuses ?</h2>
+
+        <p>Le nom peut aujourd'hui donner l'impression qu'il s'agissait d'une sorte de tabac à priser. En réalité, les poudres nerveuses belges étaient surtout <strong>prises comme médicament</strong>. C'étaient des mélanges finement broyés de substances analgésiques et d'autres substances actives, conditionnés dans de petits sachets de papier individuels.</p>
+
+        <p>L'idée était simple : en cas de douleur ou de fièvre, on prenait une poudre et on s'attendait à un soulagement rapide.</p>
+
+        <p>Dès le <strong>19e siècle</strong>, des publicités pour de tels produits parurent en Belgique. Un exemple précoce date de <strong>1871</strong>, lorsque <em>La Meuse</em> fit la publicité de remèdes contre la névralgie.</p>
+
+        <p>La véritable popularité de masse vint toutefois plus tard, surtout dans la première moitié du 20e siècle.</p>
+
+        <hr>
+
+        <h2>Het Witte Kruis</h2>
+
+        <p>L'une des marques belges les plus connues était <strong>Het Witte Kruis</strong>, liée au pharmacien <strong>F. Tuypens</strong> de Saint-Nicolas.</p>
+
+        <p>La pharmacie de Tuypens existait déjà depuis <strong>1894</strong>. Vers 1900, on commença à produire un propre antidouleur. En 1902 parut l'une des plus anciennes publicités retrouvées pour les <strong>Poeders Wit Kruis</strong>.</p>
+
+        <p>La marque devint ensuite un nom particulièrement reconnaissable.</p>
+
+        <p>Sur les anciens emballages et publicités, les poudres étaient vantées pour une liste impressionnante de maux : maux de tête, maux de dents, douleurs menstruelles, fièvre, douleurs rhumatismales et autres états douloureux ou « nerveux ».</p>
+
+        <p>La publicité s'adressait clairement à la vie quotidienne. Le produit ne devait pas donner l'impression d'être quelque chose de compliqué sorti d'un laboratoire, mais d'un remède qu'on avait simplement chez soi quand quelqu'un avait mal.</p>
+
+        <hr>
+
+        <h2>La publicité rendit le produit célèbre</h2>
+
+        <p>Le succès de Het Witte Kruis ne venait pas seulement de la pharmacie.</p>
+
+        <p>Le producteur investit massivement dans la <strong>publicité et la visibilité publique</strong>. Des annonces parurent dans les journaux et les magazines, mais aussi sous toutes sortes d'autres formes de promotion.</p>
+
+        <p>La marque fut notamment visible à l'<strong>Expo 58 à Bruxelles</strong> et il y eut même des activités promotionnelles au Congo belge.</p>
+
+        <p>Het Witte Kruis devint ainsi plus qu'un médicament. Ce devint une marque que les gens reconnaissaient.</p>
+
+        <p>L'emballage y joua aussi un rôle important. De petites boîtes contenant des poudres individuelles pouvaient facilement être conservées à la maison. Le produit faisait partie de la pharmacie domestique de nombreux foyers.</p>
+
+        <hr>
+
+        <h2>Dr. Mann : le grand concurrent</h2>
+
+        <p>Après la Seconde Guerre mondiale, Het Witte Kruis reçut un concurrent important : les <strong>Poeders Dr. Mann</strong>.</p>
+
+        <p>Le pharmacien anversois <strong>Maurice Gemoets</strong> lança le produit sur le marché à partir de <strong>1946</strong>. D'anciennes publicités et brochures montrent à quel point Dr. Mann était largement positionné.</p>
+
+        <p>Le message était simple et fort :</p>
+
+        <p><strong>« Poeders Mann stillen de pijn. »</strong> (Les poudres Mann apaisent la douleur.)</p>
+
+        <p>Comme Het Witte Kruis, les poudres étaient vantées pour toutes sortes de maux : maux de tête, maux de dents, rhumatismes, lumbago, sciatique, douleurs menstruelles, rhumes et grippe.</p>
+
+        <p>Mais la publicité allait parfois plus loin. Dr. Mann était aussi présenté comme un remède contre la fatigue, la surmenage et un sentiment de découragement.</p>
+
+        <p>Cela en dit long sur la manière dont on considérait les médicaments à cette époque. Un produit ne devait pas seulement traiter une maladie spécifique. Il pouvait être présenté comme une solution rapide pour toutes sortes de moments où quelqu'un se sentait mal.</p>
+
+        <hr>
+
+        <h2>Pourquoi étaient-elles si populaires ?</h2>
+
+        <p>L'attrait des poudres était en fait très moderne.</p>
+
+        <p><strong>Elles étaient rapides, bon marché, faciles à emporter et promettaient un résultat immédiat.</strong></p>
+
+        <p>En outre, dans la première moitié du 20e siècle, il existait encore une culture du médicament tout à fait différente d'aujourd'hui. Les gens avaient l'habitude de prendre eux-mêmes un remède pour toutes sortes de maux.</p>
+
+        <p>Un petit sachet de poudre pouvait donc trouver une place fixe dans un sac à main, une cuisine, une table de nuit ou une pharmacie domestique.</p>
+
+        <p>Les femmes constituaient également un public important. La publicité faisait explicitement référence aux douleurs menstruelles et à d'autres maux auxquels les femmes étaient confrontées dans la vie quotidienne.</p>
+
+        <hr>
+
+        <h2>Le problème derrière les poudres</h2>
+
+        <p>L'histoire changea lorsqu'il devint plus clair que certains antidouleurs utilisés à long terme pouvaient avoir de graves conséquences.</p>
+
+        <p>Un problème important était la <strong>phénacétine</strong>, une substance analgésique présente dans les antidouleurs historiques. Un usage prolongé et excessif pouvait entraîner de graves lésions rénales.</p>
+
+        <p>Les médecins commencèrent à voir des liens entre l'usage prolongé de certains antidouleurs et ce qui fut plus tard appelé <strong>néphropathie analgésique</strong> : des lésions rénales chroniques causées par une exposition prolongée à certains analgésiques.</p>
+
+        <p>La Belgique fut elle aussi confrontée à ce problème.</p>
+
+        <p>Une étude belge de <strong>1982</strong>, menée en collaboration avec presque tout le réseau belge d'unités de dialyse, attira l'attention sur l'ampleur de la néphropathie analgésique. Le problème devint donc de plus en plus difficile à ignorer.</p>
+
+        <p>Il ne s'agissait donc pas simplement d'une « petite poudre dangereuse ». Le problème résidait dans une combinaison de <strong>composition, d'usage prolongé et de la culture du médicament de l'époque</strong>.</p>
+
+        <hr>
+
+        <h2>D'un médicament populaire à un héritage problématique</h2>
+
+        <p>À partir des années 1970 et 1980, l'attitude à l'égard de ces produits changea fortement.</p>
+
+        <p>Les compositions des antidouleurs furent adaptées, la surveillance devint plus stricte et l'usage prolongé de certaines associations analgésiques fut de plus en plus remis en cause.</p>
+
+        <p>Ce qui pouvait autrefois se trouver dans presque toutes les pharmacies domestiques commença donc à disparaître.</p>
+
+        <p>Pourtant, les noms restèrent longtemps dans les mémoires.</p>
+
+        <p>Pour les générations plus âgées, <strong>Het Witte Kruis</strong> et <strong>Dr. Mann</strong> évoquent le souvenir d'une époque où un petit sachet de poudre blanche faisait partie de manière évidente de la vie quotidienne.</p>
+
+        <p>Aujourd'hui, nous regardons ces produits autrement.</p>
+
+        <p>Non seulement comme d'anciens médicaments, mais comme un exemple de la manière dont <strong>la publicité, la confiance, l'automédication et les risques pour la santé</strong> peuvent être liés les uns aux autres.</p>
+
+        <hr>
+
+        <h2>Une histoire oubliée</h2>
+
+        <p>L'histoire des poudres nerveuses belges est donc plus qu'une histoire de vieux médicaments.</p>
+
+        <p>C'est aussi une histoire sur la manière dont les gens faisaient face à la douleur autrefois. Sur la puissance de la publicité. Sur le rôle des pharmaciens et des producteurs pharmaceutiques. Et finalement sur la question de savoir comment un produit longtemps considéré comme sûr et familier peut plus tard acquérir un passé problématique.</p>
+
+        <p><strong>Het Witte Kruis et Dr. Mann étaient autrefois des noms de confiance dans les foyers belges. Aujourd'hui, ils sont surtout le souvenir d'une période où le soulagement de la douleur fonctionnait tout à fait différemment — et où les risques de l'usage prolongé de médicaments étaient loin d'être aussi clairs qu'aujourd'hui.</strong></p>
+
+        <h3>Sources</h3>
+
+        <p>Cette histoire est basée sur du matériel historique et des collections de, entre autres, l'<strong>Industriemuseum Gent</strong>, le <strong>Huis van Alijn</strong> et de la documentation historique autour de Dr. Mann.</p>
+
+        <p>Particulièrement précieux sont les emballages conservés, les publicités et d'autres objets des collections. Ils montrent non seulement à quoi ressemblaient les produits, mais aussi <strong>comment ils étaient vendus et présentés au public belge</strong>.</p>
+      `
+    };
+
+    const wall = document.getElementById("wall");
+    const layers = {
+      whiteCross: document.getElementById("layer-whiteCross"),
+      drmann: document.getElementById("layer-drmann")
+    };
+    const RESET_MS = 10 * 60 * 1000; // 10 minutes
+    const DONE_AT = { whiteCross: 45, drmann: 80 }; // stickers on each logo before "Klaar?" appears
+    const RESULT_MS = 5 * 60 * 1000; // auto-close the result after five minutes
+    const IDLE_MS = 20 * 1000;       // idle time before the tap hint returns
+    const hint = document.getElementById("hint");
+    let idleTimer = null;
+    const doneButton = document.getElementById("doneButton");
+    const overlay = document.getElementById("overlay");
+    let resultTimer = null;
+    const logoImage = document.getElementById("logoImage");
+    const logoGroup = document.getElementById("logoGroup");
+    const counts = { whiteCross: 0, drmann: 0 };
+    let resetAt = Date.now() + RESET_MS;
+    let language = "nl";
+
+    /* ---------- Article rendering ---------- */
+    const infoArticle = document.getElementById("infoArticle");
+    const infoScroll = document.getElementById("infoScroll");
+    function renderArticle() {
+      infoArticle.innerHTML = articles[language];
+      if (infoScroll) infoScroll.scrollTop = 0;
+    }
+    renderArticle();
+
+    // Keep the cumulative skull count for the current local calendar day.
+    const DAILY_KEY = "poeder-wall-daily-skulls";
+    const dailyCounter = document.getElementById("dailyCounter");
+    function localDateKey(date = new Date()) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+    function readDailyTotal() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DAILY_KEY) || "null");
+        return saved && saved.date === localDateKey() && Number.isFinite(saved.total) ? saved.total : 0;
+      } catch { return 0; }
+    }
+    let dailyDate = localDateKey();
+    let dailyTotal = readDailyTotal();
+    function updateDailyCounter() {
+      const formatted = new Intl.NumberFormat(language).format(dailyTotal);
+      dailyCounter.textContent = `${copy[language].today}: ${formatted} ${copy[language].skulls}`;
+    }
+    updateDailyCounter();
+    let selectedLogo = "whiteCross";
+
+    // Cache the local photos so tapping feels immediate, even offline.
+    photos.forEach(src => { const image = new Image(); image.src = src; });
+
+    document.querySelectorAll(".languages button").forEach(button => {
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        language = button.dataset.lang;
+        document.documentElement.lang = language;
+        document.getElementById("prompt").textContent = copy[language].prompt;
+        document.getElementById("clearButton").textContent = copy[language].clear;
+        updateDailyCounter();
+        doneButton.textContent = copy[language].done;
+        renderArticle();
+        document.querySelectorAll(".languages button").forEach(item => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+      });
+    });
+
+    document.querySelectorAll(".logo-switch button").forEach(button => {
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        selectedLogo = button.dataset.logo;
+        Object.entries(layers).forEach(([name, node]) => {
+          node.classList.toggle("is-hidden", name !== selectedLogo);
+        });
+        updateCount();
+        logoImage.src = selectedLogo === "drmann" ? "assets/drmann.png" : "assets/cross.png";
+        if (logoImage.complete) layoutLogoGroup();
+        else logoImage.onload = layoutLogoGroup;
+        logoImage.alt = selectedLogo === "drmann" ? "DrMANN" : "Het Witte Kruis";
+        document.querySelectorAll(".logo-switch button").forEach(item => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+      });
+    });
+
+    function updateCount() {
+      doneButton.classList.toggle("is-visible", counts[selectedLogo] >= DONE_AT[selectedLogo]);
+    }
+
+    function showResult() {
+      const n = counts[selectedLogo];
+      document.getElementById("resultNumber").textContent = String(n);
+      document.getElementById("resultWord").textContent = copy[language].word;
+      document.getElementById("resultLine").textContent = copy[language].line[selectedLogo];
+      document.getElementById("overlayClose").setAttribute("aria-label", copy[language].close);
+      document.getElementById("overlayNext").setAttribute("aria-label", copy[language].info);
+      overlay.classList.remove("show-info");
+      overlay.classList.add("is-open");
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(closeResult, RESULT_MS);
+    }
+
+    // Close the result and start fresh for the next visitor.
+    function closeResult() {
+      clearTimeout(resultTimer);
+      overlay.classList.remove("is-open");
+      clearAll();
+      resetAt = Date.now() + RESET_MS;
+    }
+
+    doneButton.addEventListener("click", event => {
+      event.stopPropagation();
+      showResult();
+    });
+
+    document.getElementById("overlayClose").addEventListener("click", closeResult);
+    document.getElementById("overlayNext").addEventListener("click", () => overlay.classList.add("show-info"));
+    document.getElementById("overlayBack").addEventListener("click", () => overlay.classList.remove("show-info"));
+
+    function showHint() { hint.classList.remove("is-hidden"); }
+    function hideHint() { hint.classList.add("is-hidden"); }
+    function armIdle() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(showHint, IDLE_MS);
+    }
+    document.addEventListener("pointerdown", armIdle, true);
+    // iOS ignores user-scalable=no, so block pinch-zoom on the wall (reading the article still allows it)
+    document.addEventListener("gesturestart", e => { if (!overlay.classList.contains("is-open")) e.preventDefault(); });
+    armIdle();
+
+    function clearAll() {
+      showHint();
+      armIdle();
+      Object.values(layers).forEach(node => node.replaceChildren());
+      counts.whiteCross = 0;
+      counts.drmann = 0;
+      updateCount();
+    }
+
+    // Wipe the current logo only.
+    document.getElementById("clearButton").addEventListener("click", event => {
+      event.stopPropagation();
+      layers[selectedLogo].replaceChildren();
+      counts[selectedLogo] = 0;
+      updateCount();
+      showHint();
+    });
+
+    // Every 10 minutes: wipe everything on both logos and start a new 10-minute round.
+    const timerTime = document.getElementById("timerTime");
+    const timerFill = document.getElementById("timerFill");
+
+    function tick() {
+      if (Date.now() >= resetAt) {
+        clearAll();
+        resetAt = Date.now() + RESET_MS;
+      }
+      const left = Math.max(0, resetAt - Date.now());
+      const secs = Math.ceil(left / 1000);
+      timerTime.textContent = String(Math.floor(secs / 60)).padStart(2, "0") + ":" + String(secs % 60).padStart(2, "0");
+      timerFill.style.transform = `scaleX(${left / RESET_MS})`;
+    }
+    tick();
+    setInterval(tick, 250);
+
+    function layoutLogoGroup() {
+      if (!logoImage.naturalWidth || !logoImage.naturalHeight) return;
+      const aspect = logoImage.naturalWidth / logoImage.naturalHeight;
+      const maxWidth = Math.min(innerWidth * (innerWidth <= 600 ? .82 : .78), innerHeight * (innerWidth <= 600 ? .58 : .66));
+      const maxHeight = innerHeight * (innerHeight <= 500 ? .58 : innerWidth <= 600 ? .62 : .68);
+      let width = maxWidth;
+      let height = width / aspect;
+      if (height > maxHeight) { height = maxHeight; width = height * aspect; }
+      logoGroup.style.width = `${width}px`;
+      logoGroup.style.height = `${height}px`;
+    }
+
+    logoImage.addEventListener("load", layoutLogoGroup);
+    window.addEventListener("resize", layoutLogoGroup);
+    layoutLogoGroup();
+
+    const STICKER_PX = 42; // fixed sticker size in CSS pixels, same on every screen and window size
+    function layoutSticker(sticker) {
+      sticker.style.left = `${Number(sticker.dataset.x) * 100}%`;
+      sticker.style.top = `${Number(sticker.dataset.y) * 100}%`;
+      sticker.style.setProperty("--size", `${Number(sticker.dataset.sizeFactor) * STICKER_PX}px`);
+    }
+
+    // pointerdown (not click): instant on touch, works with several fingers, and a slightly sliding finger still counts
+    wall.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.target.closest(".languages, .logo-switch, .clear-button, .done-button, .overlay")) return;
+
+      const groupRect = logoGroup.getBoundingClientRect();
+      const x = (event.clientX - groupRect.left) / groupRect.width;
+      const y = (event.clientY - groupRect.top) / groupRect.height;
+      const sizeFactor = .88 + Math.random() * .34;
+      const angle = Math.round((Math.random() * 38) - 19);
+      const src = photos[Math.floor(Math.random() * photos.length)];
+      const sticker = document.createElement("div");
+      sticker.className = "sticker";
+      sticker.dataset.x = String(x);
+      sticker.dataset.y = String(y);
+      sticker.dataset.sizeFactor = String(sizeFactor);
+      sticker.style.setProperty("--angle", `${angle}deg`);
+      layoutSticker(sticker);
+      const image = document.createElement("img");
+      image.src = src;
+      image.alt = "";
+      image.draggable = false;
+      image.decoding = "async";
+      sticker.append(image);
+      layers[selectedLogo].append(sticker);
+      hideHint();
+
+      counts[selectedLogo] += 1;
+      if (dailyDate !== localDateKey()) { dailyDate = localDateKey(); dailyTotal = 0; }
+      dailyTotal += 1;
+      try { localStorage.setItem(DAILY_KEY, JSON.stringify({ date: localDateKey(), total: dailyTotal })); } catch {}
+      updateDailyCounter();
+      updateCount();
+    });
+  </script>
+</body>
+</html>
