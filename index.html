@@ -1185,7 +1185,7 @@
     window.addEventListener("resize", layoutLogoGroup);
     layoutLogoGroup();
 
-    const STICKER_PX = 42; // fixed sticker size in CSS pixels, same on every screen and window size
+    const STICKER_PX = 36; // fixed sticker size in CSS pixels, same on every screen and window size
     function layoutSticker(sticker) {
       sticker.style.left = `${Number(sticker.dataset.x) * 100}%`;
       sticker.style.top = `${Number(sticker.dataset.y) * 100}%`;
